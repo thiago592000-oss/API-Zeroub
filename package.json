@@ -1,0 +1,29 @@
+{
+  "name": "zeroun-api",
+  "version": "4.0.0",
+  "description": "Zeroun API - Auto Start System + Web Server (Node.js)",
+  "main": "start_all.js",
+  "allowScripts": {
+    "canvas": true,
+    "cpu-features": true,
+    "ssh2": true
+  },
+  "scripts": {
+    "start": "node start_all.js",
+    "bot": "node tcpbot.js",
+    "server": "node web/server.js",
+    "start-all": "node start_all.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.0",
+    "canvas": "^3.2.3",
+    "http-proxy-agent": "^7.0.0",
+    "https-proxy-agent": "^7.0.0",
+    "jsonwebtoken": "^9.0.0",
+    "protobufjs": "^8.8.1",
+    "ssh2": "^1.17.0"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

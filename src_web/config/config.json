@@ -1,0 +1,8 @@
+{
+  "admin_user_id": "admin_local",
+  "auth": {
+    "type": "local",
+    "username": "SalasFF"
+  },
+  "session_secret": "7c1e94b0a5d23f68e0b9c4a71d85f3269ab04e7c8d12f5a63b90e7d4c218a5f6"
+}

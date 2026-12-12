@@ -1,0 +1,7 @@
+{
+  "_ajuda": "Modo .cs6 = Sem Carregamento com 1 de vida. Preencha UM dos dois: 'campos' (numero do campo de vida -> valor, ex.: {\"NN\": 1}) ou 'config_hex' (config completa capturada de uma sala com 1 de vida). Enquanto estiver vazio, o .cs6 responde MODO_NAO_CONFIGURADO.",
+  "campos": {
+    "1": 1
+  },
+  "config_hex": ""
+}

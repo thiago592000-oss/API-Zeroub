@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: zeroun-api
+    runtime: node
+    plan: starter            # precisa de plano pago (disco persistente + sempre ligado)
+    buildCommand: npm install
+    startCommand: node start_all.js
+    healthCheckPath: /health
+    disk:
+      name: zeroun-data
+      mountPath: /var/data
+      sizeGB: 2
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.0
+      - key: DATA_DIR
+        value: /var/data
+      - key: BRIDGE_PORT
+        value: "25566"
+      - key: PROXY_ENABLED
+        value: "false"
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: KALLIDADE_AES_KEY
+        sync: false
+      - key: KALLIDADE_AES_SALT
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: DISCORD_BASE_URL     # ex.: https://zeroun-api.onrender.com
+        sync: false
+      - key: ADMIN_DISCORD_IDS
+        sync: false

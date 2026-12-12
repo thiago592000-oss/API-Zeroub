@@ -1,0 +1,3 @@
+{
+  "_ajuda": "Opcional. Para ACRESCENTAR um modo novo na API /rooms, adicione uma entrada com o nome cs_8_... Duas formas: {\"nome\": \"Meu modo\", \"base\": 1, \"campos\": {\"NN\": valor}} (troca campos sobre uma base 1-7) ou {\"nome\": \"Meu modo\", \"config_hex\": \"...\"} (config completa capturada do jogo, veja descriptografar_wireshark.js). O arquivo é relido a cada requisição. Também dá para sobrescrever um modo que já existe."
+}

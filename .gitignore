@@ -1,0 +1,10 @@
+node_modules/
+.env
+DB_SYSTEM/
+Contas/
+backups/
+DB_BACKUP/
+uploads/
+.locks/
+*.db-shm
+*.db-wal
