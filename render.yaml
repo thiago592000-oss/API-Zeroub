@@ -2,19 +2,13 @@ services:
   - type: web
     name: zeroun-api
     runtime: node
-    plan: starter            # precisa de plano pago (disco persistente + sempre ligado)
+    plan: free
     buildCommand: npm install
     startCommand: node start_all.js
     healthCheckPath: /health
-    disk:
-      name: zeroun-data
-      mountPath: /var/data
-      sizeGB: 2
     envVars:
       - key: NODE_VERSION
         value: 22.13.0
-      - key: DATA_DIR
-        value: /var/data
       - key: BRIDGE_PORT
         value: "25566"
       - key: PROXY_ENABLED
