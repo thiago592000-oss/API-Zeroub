@@ -3,6 +3,7 @@
 //   1) tcpbot.js      -> bot + bridge interno (127.0.0.1:BRIDGE_PORT)
 //   2) web/server.js  -> API HTTP pública na porta $PORT (0.0.0.0)
 require('./load_env')();
+require('./seed_data')();
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');

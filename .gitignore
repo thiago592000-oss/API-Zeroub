@@ -1,7 +1,7 @@
 node_modules/
 .env
-DB_SYSTEM/
-Contas/
+/DB_SYSTEM/
+/Contas/
 backups/
 DB_BACKUP/
 uploads/
