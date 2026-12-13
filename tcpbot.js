@@ -1108,6 +1108,9 @@ async function loginRoomContasBatch() {
     }
     Logger.sistema(`[ROOM] Login finalizado: ${contasOnline}/${total} online, ${contasErro} erros, ${_contasNivelBaixo.size} descartadas (< nv 5), ${_standbyQueue.length} standby`);
 
+    // Tira as contas livres de salas antigas (de antes do restart/deploy) para o jogo nao recusar com erro 4
+    roomBridge.limparSalasAntigas().catch(e => Logger.erro('LIMPEZA', `Falha: ${e.message}`));
+
     // Auto-start pending rooms after 10s
     setTimeout(() => _autoStartSalasPendentesRestart().catch(e => Logger.erro('RESTART-GO', `Erro geral: ${e.message}`)), 10000);
 }

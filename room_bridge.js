@@ -829,6 +829,13 @@ async function handleCreateRoom(data) {
                 const erroLog = sanitizarTextoLog(ultimoErro, [oauthKey, senha]);
                 Logger.info(`[CREATE:${requestId}] Tentativa ${tentativa + 1}: ${contaLog} recusada pelo cliente/jogo (${erroLog || "sem detalhe"})`);
                 const rejeicaoJogo = ultimoErro.match(/servidor recusou criacao de sala \(erro (\d+)\)/i);
+                if (rejeicaoJogo && Number(rejeicaoJogo[1]) === 4 && tentativa < maxTentativas - 1) {
+                    // erro 4 = conta ainda dentro de uma sala/partida (ex.: sala criada antes de um restart/deploy).
+                    // Antes o bot desistia aqui; agora tira a conta da sala e tenta OUTRA conta.
+                    Logger.aviso('BRIDGE', `[AUTO-DESBUGAR] Conta ${selectedUid} ja esta em sala/partida (erro 4). Desbugando em background e tentando outra conta...`);
+                    desbugarContaBackground(client, selectedUid);
+                    continue;
+                }
                 if (rejeicaoJogo) {
                     devolverUsoKey(oauthKey);
                     Logger.aviso("BRIDGE", `[CREATE:${requestId}] O jogo recusou o pedido (codigo=${rejeicaoJogo[1]}); encerrando sem repetir nas demais contas`);
@@ -2457,7 +2464,34 @@ async function iniciarBridgeThread() {
     return server;
 }
 
+// Limpa salas/partidas "fantasmas" de antes de um restart/deploy: a conta ainda esta dentro de uma sala no jogo
+// (o bot esqueceu) e o jogo recusaria a nova criacao com erro 4. Nao mexe em contas com sala restaurada/ativa.
+// Desligar: LIMPAR_SALAS_AO_INICIAR=false
+async function limparSalasAntigas() {
+    if (String(process.env.LIMPAR_SALAS_AO_INICIAR || '').toLowerCase() === 'false') return 0;
+    const { criarPacoteSairPartida, criarPacoteSairSala } = require('./pacotes');
+    let prioritarias = new Set();
+    try { prioritarias = new Set(getPriorityUids()); } catch (_) { /* sem prioritarias */ }
+    let n = 0;
+    for (const [uid, client] of Object.entries(roomClientsPool)) {
+        try {
+            if (!client || !client.isConnected() || client.temSalaAtiva) continue;
+            if (prioritarias.has(uid) || (roomAccountsData[uid] && roomAccountsData[uid].status_api === 'em_uso')) continue;
+            const sock = client.onlineSocket;
+            if (!sock || sock.destroyed) continue;
+            sock.write(criarPacoteSairPartida(client.chave, client.iv));
+            await new Promise(r => setTimeout(r, 200));
+            sock.write(criarPacoteSairSala(0, client.chave, client.iv));
+            await new Promise(r => setTimeout(r, 200));
+            n++;
+        } catch (e) { Logger.erro('LIMPEZA', `UID ${uid}: ${e.message}`); }
+    }
+    Logger.sistema(`[LIMPEZA] Comandos de sair de sala/partida enviados para ${n} conta(s) livre(s) (salas antigas de antes do restart).`);
+    return n;
+}
+
 module.exports = {
+    limparSalasAntigas,
     setRotacaoCallback,
     roomClientsPool,
     salasAtivas,
