@@ -27,6 +27,13 @@ function getBridgeURL() {
     return `http://127.0.0.1:${config.BridgePort}`;
 }
 
+// So repete quando o pedido NAO chegou na ponte (ela ainda subindo / oscilando).
+// Timeout ou conexao cortada depois do envio NAO repete: a sala pode ja ter sido criada.
+const _erroSemEnvio = (err) => !!err && ['ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH', 'ENETUNREACH'].includes(err.code);
+const _esperaRetry = (n) => 500 * (n + 1); // 0.5s, 1s, 1.5s, 2s, 2.5s
+const _MAX_RETRY_PONTE = 5;
+const _timeoutPonte = (p) => (p === '/bridge/create-room' || p === '/bridge/criar-sala-sync' ? 90000 : 20000);
+
 function proxyToBridge(res, bridgePath, data) {
     const body = JSON.stringify(data);
     const url = new URL(bridgePath, getBridgeURL());
@@ -39,7 +46,7 @@ function proxyToBridge(res, bridgePath, data) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
             agent: bridgeAgent,
-            timeout: 20000,
+            timeout: _timeoutPonte(bridgePath),
         }, (bridgeRes) => {
             const chunks = [];
             bridgeRes.on('data', c => chunks.push(c));
@@ -50,9 +57,9 @@ function proxyToBridge(res, bridgePath, data) {
                 res.end(respBody);
             });
         });
-        req.on('error', () => {
-            if (retry > 0) {
-                setTimeout(() => doRequest(retry - 1), 150);
+        req.on('error', (err) => {
+            if (retry > 0 && _erroSemEnvio(err)) {
+                setTimeout(() => doRequest(retry - 1), _esperaRetry(_MAX_RETRY_PONTE - retry));
             } else {
                 mw.jsonResponse(res, { status: 'BRIDGE_OFFLINE', msg: 'Servico interno indisponivel' }, 503);
             }
@@ -61,7 +68,7 @@ function proxyToBridge(res, bridgePath, data) {
         req.write(body);
         req.end();
     };
-    doRequest(1);
+    doRequest(_MAX_RETRY_PONTE);
 }
 
 function proxyToBridgeWithCallback(bridgePath, data, callback) {
@@ -76,7 +83,7 @@ function proxyToBridgeWithCallback(bridgePath, data, callback) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
             agent: bridgeAgent,
-            timeout: 20000,
+            timeout: _timeoutPonte(bridgePath),
         }, (bridgeRes) => {
             const chunks = [];
             bridgeRes.on('data', c => chunks.push(c));
@@ -85,8 +92,8 @@ function proxyToBridgeWithCallback(bridgePath, data, callback) {
             });
         });
         req.on('error', (err) => {
-            if (retry > 0) {
-                setTimeout(() => doRequest(retry - 1), 200);
+            if (retry > 0 && _erroSemEnvio(err)) {
+                setTimeout(() => doRequest(retry - 1), _esperaRetry(_MAX_RETRY_PONTE - retry));
             } else {
                 callback(err, 503, null);
             }
@@ -95,7 +102,7 @@ function proxyToBridgeWithCallback(bridgePath, data, callback) {
         req.write(body);
         req.end();
     };
-    doRequest(1);
+    doRequest(_MAX_RETRY_PONTE);
 }
 
 // ─── API Verificar Key ───

@@ -705,7 +705,24 @@ function sanitizarTextoLog(valor, secretos = []) {
     return texto;
 }
 
+const _createPorRequest = new Map(); // request_id -> { p: Promise, t: ms }
 async function handleCreateRoom(data) {
+    const rid = String((data && data.request_id) || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32);
+    if (!rid || rid === "sem-id") return handleCreateRoomImpl(data);
+    const agora = Date.now();
+    for (const [k, v] of _createPorRequest) if (agora - v.t > 180000) _createPorRequest.delete(k);
+    const ja = _createPorRequest.get(rid);
+    if (ja) {
+        Logger.info(`[CREATE:${rid}] Pedido repetido (mesmo request_id); devolvendo o resultado do pedido original, sem criar outra sala`);
+        return ja.p;
+    }
+    const p = handleCreateRoomImpl(data);
+    _createPorRequest.set(rid, { p, t: agora });
+    p.then(([, code]) => { if (code !== 200) _createPorRequest.delete(rid); }, () => _createPorRequest.delete(rid));
+    return p;
+}
+
+async function handleCreateRoomImpl(data) {
     const oauthKey = data.oauth_key || "";
     const requestId = String(data.request_id || "sem-id").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "sem-id";
     let modo = data.modo || 1;

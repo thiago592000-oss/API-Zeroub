@@ -346,6 +346,10 @@ async function loginRoomConta(uid, password) {
     // Blacklist check - conta ja morta, nao tenta nada
     if (_contasBlacklist.has(uid)) return;
 
+    // Evita login duplicado da mesma conta (o jogo derruba a sessao anterior)
+    const _loginDuplicado = _contasConectando.has(uid) || (pool[uid] && pool[uid].running && pool[uid].isConnected());
+    if (_loginDuplicado) return;
+
     let falhas = _contaFalhas[uid] || 0;
     if (falhas >= configManager.get('max_falhas_desativar')) {
         _contasDesativadas.add(uid);
