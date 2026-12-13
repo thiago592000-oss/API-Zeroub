@@ -2845,6 +2845,13 @@ class RoomClient {
     // Chat da sala (v31): conexao sob demanda, leitura real das mensagens e entrada no canal da sala
     async _conectarChatSobDemanda() {
         if (this.chatConectado && this.mainSocket && !this.mainSocket.destroyed) return;
+        if (this._chatConectando) return this._chatConectando;
+        this._chatConectando = this._conectarChatSobDemandaImpl().finally(() => { this._chatConectando = null; });
+        return this._chatConectando;
+    }
+
+    async _conectarChatSobDemandaImpl() {
+        if (this.chatConectado && this.mainSocket && !this.mainSocket.destroyed) return;
         try {
             Logger.info(`Conectando chat sob demanda para GuestUID ${this.uid}...`);
             this.mainSocket = await this._connectTcp(this.mainIp, parseInt(this.mainPorta), 15000);
